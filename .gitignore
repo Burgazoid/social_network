@@ -1,0 +1,17 @@
+# venv
+.venv/
+venv/
+env/
+
+# секреты
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Alembic / IDE
+.idea/
+.vscode/
+*.log
