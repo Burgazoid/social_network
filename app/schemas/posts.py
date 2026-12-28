@@ -11,6 +11,7 @@ class PostOut(BaseModel):
     id: int
     text: str
     author_id: int
+    likes_count: int
     created_at: datetime
     updated_at: datetime
 
