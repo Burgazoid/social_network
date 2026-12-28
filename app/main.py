@@ -5,6 +5,7 @@ from app.api.posts import router as posts_router
 from app.api.follows import router as follows_router
 from app.api.feed import router as feed_router
 from app.api.likes import router as likes_router
+from app.api.comments import router as comments_router
 
 import uvicorn
 
@@ -16,6 +17,7 @@ app.include_router(posts_router)
 app.include_router(follows_router)
 app.include_router(feed_router)
 app.include_router(likes_router)
+app.include_router(comments_router)
 
 
 @app.get("/health")
