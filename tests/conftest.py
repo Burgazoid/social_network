@@ -10,7 +10,6 @@ from app.db.session import get_db
 from app.db.config import settings
 
 
-# Тестовый движок на отдельную БД
 test_engine = create_async_engine(settings.TEST_DATABASE_URL_asyncpg, echo=False)
 TestSessionLocal = async_sessionmaker(test_engine, expire_on_commit=False)
 
@@ -28,7 +27,6 @@ async def prepare_database():
 
 @pytest_asyncio.fixture
 async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    """Сессия на тест. После теста — rollback незакоммиченного."""
     async with TestSessionLocal() as session:
         yield session
         await session.rollback()
@@ -36,7 +34,6 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 
 @pytest_asyncio.fixture
 async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
-    """HTTP-клиент с подменённой get_db на тестовую сессию."""
     async def override_get_db():
         yield db_session
 

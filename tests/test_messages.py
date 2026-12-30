@@ -50,3 +50,48 @@ async def test_send_to_nonexistent(client: AsyncClient):
 async def test_dialog_requires_auth(client: AsyncClient):
     r = await client.get("/messages/someone")
     assert r.status_code in (401, 403)
+
+
+async def test_list_dialogs_and_unread(client: AsyncClient):
+    token_a = await _register(client, "d_a@example.com", "d_a")
+    token_b = await _register(client, "d_b@example.com", "d_b")
+    token_c = await _register(client, "d_c@example.com", "d_c")
+
+    r1 = await client.post("/messages", json={
+        "recipient_nickname": "d_a", "text": "from B",
+    }, headers={"Authorization": f"Bearer {token_b}"})
+    msg_id = r1.json()["id"]
+
+    await client.post("/messages", json={
+        "recipient_nickname": "d_a", "text": "from C",
+    }, headers={"Authorization": f"Bearer {token_c}"})
+
+    dialogs = await client.get("/messages", headers={"Authorization": f"Bearer {token_a}"})
+    assert dialogs.status_code == 200
+    data = dialogs.json()
+    assert len(data) == 2
+    by_nick = {d["user_nickname"]: d for d in data}
+    assert by_nick["d_b"]["unread_count"] == 1
+    assert by_nick["d_b"]["last_message"]["text"] == "from B"
+
+    r = await client.patch(f"/messages/{msg_id}/read", headers={"Authorization": f"Bearer {token_a}"})
+    assert r.status_code == 200
+    assert r.json()["is_read"] is True
+
+    dialogs2 = await client.get("/messages", headers={"Authorization": f"Bearer {token_a}"})
+    by_nick2 = {d["user_nickname"]: d for d in dialogs2.json()}
+    assert by_nick2["d_b"]["unread_count"] == 0
+
+
+async def test_mark_read_other_users_message_forbidden(client: AsyncClient):
+    token_a = await _register(client, "r_a@example.com", "r_a")
+    token_b = await _register(client, "r_b@example.com", "r_b")
+    token_c = await _register(client, "r_c@example.com", "r_c")
+
+    r = await client.post("/messages", json={
+        "recipient_nickname": "r_a", "text": "for A",
+    }, headers={"Authorization": f"Bearer {token_b}"})
+    msg_id = r.json()["id"]
+
+    r2 = await client.patch(f"/messages/{msg_id}/read", headers={"Authorization": f"Bearer {token_c}"})
+    assert r2.status_code == 403
